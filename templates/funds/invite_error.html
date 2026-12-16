@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Invite unavailable · Open Purse{% endblock %}
+{% block content %}
+<section class="content-page" aria-labelledby="invite-error-title">
+  <article class="content-card invite-error-card">
+    <p class="eyebrow">Shared purse invitation</p>
+    <h1 id="invite-error-title">This invite can’t be used</h1>
+    <p>{{ error|default:"The invite may have expired, been turned off, or reached its member limit. Ask the organizer for a new invite link." }}</p>
+    <a class="button button-secondary" href="{% url 'fund_list' %}">Go to your funds</a>
+  </article>
+</section>
+{% endblock %}

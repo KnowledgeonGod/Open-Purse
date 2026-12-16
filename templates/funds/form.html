@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Create a fund · Open Purse{% endblock %}
+
+{% block content %}
+<section class="form-page" aria-labelledby="fund-form-title">
+  <div class="form-intro">
+    <p class="form-eyebrow">A shared purse for your room or block</p>
+    <h1 id="fund-form-title">Start a shared fund</h1>
+    <p>Choose a name, set a target, and invite your roommates to contribute.</p>
+  </div>
+
+  <form class="form-card" method="post">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="error-summary" role="alert">
+        <strong>Please check the details below.</strong>
+        {{ form.non_field_errors }}
+        {% for field in form %}{% if field.errors %}<p><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors|striptags }}</a></p>{% endif %}{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="form-field">
+      <label for="{{ form.name.id_for_label }}">Fund name</label>
+      {{ form.name }}
+      <p class="field-help">Pick a short name everyone in the room will recognize.</p>
+      {{ form.name.errors }}
+    </div>
+
+    <div class="form-field">
+      <label for="{{ form.category.id_for_label }}">Category</label>
+      {{ form.category }}
+      <p class="field-help">Choose what this shared fund will cover.</p>
+      {{ form.category.errors }}
+    </div>
+
+    <div class="form-field">
+      <label for="{{ form.member_cap.id_for_label }}">Roommate limit</label>
+      {{ form.member_cap }}
+      <p class="field-help">{{ form.member_cap.help_text }}</p>
+      {{ form.member_cap.errors }}
+    </div>
+
+    <div class="form-field">
+      <label for="{{ form.deadline.id_for_label }}">Contribution deadline <span class="field-optional">Optional</span></label>
+      {{ form.deadline }}
+      <p class="field-help">Set a closing time if contributions should end on a specific date.</p>
+      {{ form.deadline.errors }}
+    </div>
+
+    <div class="form-field">
+      <label for="{{ form.target_naira.id_for_label }}">Target amount (₦)</label>
+      {{ form.target_naira }}
+      <p class="field-help">The total amount your shared fund is aiming to collect.</p>
+      {{ form.target_naira.errors }}
+    </div>
+
+    <div class="form-actions">
+      <button class="form-submit" type="submit">Create shared fund</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Something went wrong · Open Purse{% endblock %}
+{% block content %}
+<section class="content-page" aria-labelledby="server-error-title">
+  <article class="content-card error-page-card">
+    <p class="eyebrow">A temporary problem</p>
+    <h1 id="server-error-title">We couldn’t load this page</h1>
+    <p>Please try again in a little while, or return to your funds.</p>
+    <a class="button" href="{% url 'fund_list' %}">Go to your funds</a>
+  </article>
+</section>
+{% endblock %}

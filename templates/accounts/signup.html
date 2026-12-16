@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Create your account · Open Purse{% endblock %}
+{% block content %}
+<section class="form-page" aria-labelledby="signup-title">
+  <div class="form-intro">
+    <p class="form-eyebrow">Join your room’s shared purse</p>
+    <h1 id="signup-title">Create your account</h1>
+    <p>Use your name so roommates know who has joined.</p>
+  </div>
+  <form class="form-card" method="post">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="error-summary" role="alert">
+        <strong>Please check the details below.</strong>
+        {{ form.non_field_errors }}
+        {% for field in form %}{% if field.errors %}<p>{{ field.label }}: {{ field.errors|striptags }}</p>{% endif %}{% endfor %}
+      </div>
+    {% endif %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{% if field.name == "username" %}Username{% elif field.name == "first_name" %}First name{% elif field.name == "last_name" %}Last name{% elif field.name == "email" %}Email address{% elif field.name == "password1" %}Password{% elif field.name == "password2" %}Confirm password{% else %}{{ field.label }}{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<p class="field-help">{{ field.help_text|striptags }}</p>{% endif %}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <div class="form-actions"><button class="form-submit" type="submit">Create account</button></div>
+  </form>
+</section>
+{% endblock %}

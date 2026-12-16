@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Ledger check · {{ fund.name }} · Open Purse{% endblock %}
+{% block content %}
+<section class="content-page" aria-labelledby="ledger-title">
+  <article class="content-card ledger-result-card">
+    <p class="eyebrow">{{ fund.name }}</p>
+    <h1 id="ledger-title">Ledger check</h1>
+    {% if valid %}
+      <p class="status-pill status-verified">Verified</p>
+      <p>All {{ fund.ledger_entries.count }} ledger entries match their hash chain.</p>
+    {% else %}
+      <p class="status-pill status-rejected">Needs review</p>
+      <p>The ledger check found a problem at entry #{{ broken }}.</p>
+    {% endif %}
+    {% if user.is_authenticated %}<a class="button button-secondary" href="{% url 'fund_statement' fund.pk %}">Download CSV statement</a>{% endif %}
+  </article>
+</section>
+{% endblock %}

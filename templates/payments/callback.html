@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Payment status · Open Purse{% endblock %}
+{% block content %}
+<section class="content-page" aria-labelledby="payment-result-title">
+  <article class="content-card payment-result-card">
+    <p class="eyebrow">Payment update</p>
+    <h1 id="payment-result-title">Checking your payment</h1>
+    {% if verification_unavailable %}
+      <p class="status-pill status-waiting">Waiting for confirmation</p>
+      <p>Novac could not be reached right now. Your payment remains unconfirmed; check again shortly.</p>
+    {% elif verification_mismatch %}
+      <p class="status-pill status-rejected">Could not verify</p>
+      <p>Novac’s verification did not match this payment. The fund has not been credited.</p>
+    {% elif payment.status == "success" %}
+      <p class="status-pill status-verified">Verified</p>
+      <p>Payment verified. ₦{{ payment.amount_kobo|naira }} was credited to the fund.</p>
+    {% elif payment.status == "pending" or payment.status == "initiated" %}
+      <p class="status-pill status-waiting">Still confirming</p>
+      <p>Payment is still being confirmed. The fund has not been credited yet.</p>
+    {% elif payment.status == "reversed" %}
+      <p class="status-pill status-rejected">Reversed</p>
+      <p>Novac reports that this payment was reversed. The fund balance was adjusted.</p>
+    {% else %}
+      <p class="status-pill status-rejected">Not completed</p>
+      <p>The fund has not been credited.</p>
+    {% endif %}
+    <a class="button button-secondary" href="{% url 'fund_detail' payment.fund_id %}">Return to fund</a>
+  </article>
+</section>
+{% endblock %}

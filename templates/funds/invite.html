@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Join {{ fund.name }} · Open Purse{% endblock %}
+{% block content %}
+<section class="content-page" aria-labelledby="invite-title">
+  <article class="content-card invite-join-card">
+    <p class="eyebrow">You’re invited</p>
+    <h1 id="invite-title">Join {{ fund.name }}</h1>
+    <dl class="detail-list">
+      <div><dt>Category</dt><dd>{{ fund.get_category_display }}</dd></div>
+      <div><dt>Organizer</dt><dd>{{ fund.admin.get_full_name|default:fund.admin.username }}</dd></div>
+    </dl>
+    {% if user.is_authenticated %}
+      {% if member %}<p class="inline-status status-paid">You’re already a member of this fund.</p>
+      {% else %}<form method="post" class="form-actions">{% csrf_token %}<button class="form-submit" type="submit">Join this fund</button></form>{% endif %}
+    {% else %}
+      <p>Log in or create an account to join this shared fund.</p>
+      <div class="page-actions">
+        <a class="button" href="{% url 'signup' %}?next={{ request.get_full_path|urlencode }}">Create account</a>
+        <a class="button button-secondary" href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Log in</a>
+      </div>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

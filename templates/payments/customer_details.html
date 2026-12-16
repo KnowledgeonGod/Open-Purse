@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Complete your name · Open Purse{% endblock %}
+{% block content %}
+<section class="form-page" aria-labelledby="customer-name-title">
+  <div class="form-intro">
+    <p class="form-eyebrow">Payment details</p>
+    <h1 id="customer-name-title">Complete your name</h1>
+    <p>Enter your first and last name to continue to Novac checkout.</p>
+  </div>
+  <form class="form-card" method="post">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="error-summary" role="alert">
+        <strong>Please check the details below.</strong>
+        {% for field in form %}{% if field.errors %}<p>{{ field.label }}: {{ field.errors|striptags }}</p>{% endif %}{% endfor %}
+      </div>
+    {% endif %}
+    {% for field in form %}
+      <div class="form-field">
+        <label for="{{ field.id_for_label }}">{% if field.name == "first_name" %}First name{% elif field.name == "last_name" %}Last name{% else %}{{ field.label }}{% endif %}</label>
+        {{ field }}
+        {{ field.errors }}
+      </div>
+    {% endfor %}
+    <div class="form-actions"><button class="form-submit" type="submit">Continue to checkout</button></div>
+  </form>
+</section>
+{% endblock %}

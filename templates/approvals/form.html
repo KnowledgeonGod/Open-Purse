@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{% if item %}Edit spending request{% else %}Request spending{% endif %} · Open Purse{% endblock %}
+
+{% block content %}
+<section class="form-page" aria-labelledby="spending-form-title">
+  <div class="form-intro">
+    <p class="form-eyebrow">Clear details help everyone decide</p>
+    <h1 id="spending-form-title">{% if item %}Update spending request{% else %}Request spending{% endif %}</h1>
+    <p>Explain what the money is for and where it should go. Your fund members will review the request.</p>
+  </div>
+
+  {% if not bank_verification_available %}
+    <div class="form-notice form-notice-error" role="alert">Bank account checks aren’t available right now. Please try again later.</div>
+  {% endif %}
+
+  <form class="form-card" method="post">
+    {% csrf_token %}
+    {% if form.errors %}
+      <div class="error-summary" role="alert">
+        <strong>Please check the details below.</strong>
+        {{ form.non_field_errors }}
+        {% for field in form %}{% if field.errors %}<p><a href="#{{ field.id_for_label }}">{{ field.label }}: {{ field.errors|striptags }}</a></p>{% endif %}{% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="form-field">
+      <label for="{{ form.amount_naira.id_for_label }}">Amount to request (₦)</label>
+      {{ form.amount_naira }}
+      <p class="field-help">Enter the amount this request needs.</p>
+      {{ form.amount_naira.errors }}
+    </div>
+
+    <div class="form-field">
+      <label for="{{ form.purpose.id_for_label }}">What is the money for?</label>
+      {{ form.purpose }}
+      <p class="field-help">Add enough detail for your fund members to understand the purchase or expense.</p>
+      {{ form.purpose.errors }}
+    </div>
+
+    <div class="bank-fields">
+      <div class="form-field">
+        <label for="{{ form.destination_bank_code.id_for_label }}">Recipient’s bank</label>
+        {{ form.destination_bank_code }}
+        <p class="field-help">Choose the bank that holds the recipient’s account.</p>
+        {{ form.destination_bank_code.errors }}
+      </div>
+
+      <div class="form-field">
+        <label for="{{ form.destination_account_number.id_for_label }}">Recipient’s account number</label>
+        {{ form.destination_account_number }}
+        <p class="field-help">Check the digits before verifying the account.</p>
+        {{ form.destination_account_number.errors }}
+      </div>
+    </div>
+
+    {% if bank_verification_available %}
+      <div class="form-actions">
+        <button class="form-secondary" name="action" value="verify_account" type="submit">Verify account details</button>
+      </div>
+      {% if verified_account_name %}
+        <div class="verified-account" role="status">
+          <span class="verified-account-label">Verified account name</span>
+          <strong>{{ verified_account_name }}</strong>
+        </div>
+        <input type="hidden" name="verified_account_name" value="{{ verified_account_name }}">
+        <div class="form-actions">
+          <button class="form-submit" name="action" value="{% if item %}save_request{% else %}submit_request{% endif %}" type="submit">{% if item %}Save request{% else %}Send for approval{% endif %}</button>
+        </div>
+      {% endif %}
+    {% endif %}
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,8 @@
+[tool.ruff]
+exclude = ["**/migrations/*.py"]
+
+[tool.coverage.run]
+omit = ["*/tests/*", "*/migrations/*"]
+
+[tool.ruff.lint]
+ignore = ["RUF012"]

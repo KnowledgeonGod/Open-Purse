@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}{{ fund.name }} · Open Purse{% endblock %}
+{% block content %}
+<div class="fund-page">
+  {% for message in messages %}
+    <div class="message-banner {{ message.tags }}" role="alert">{{ message }}</div>
+  {% endfor %}
+
+  {% if has_reversed_payments %}
+    <div class="message-banner error" role="alert">A contribution was reversed. Available funds were adjusted; check the activity ledger before requesting a payout.</div>
+  {% endif %}
+  {% if fund.reversal_deficit_kobo %}
+    <div class="message-banner error" role="alert">This fund has a reversed contribution deficit of ₦{{ fund.reversal_deficit_kobo|naira }}. New contributions will first cover this deficit; payouts are blocked until funds are available.</div>
+  {% endif %}
+
+  <header class="fund-heading page-heading">
+    <div>
+      <p class="eyebrow">Shared purse</p>
+      <h1>{{ fund.name }}</h1>
+      <p class="fund-meta"><span>{{ fund.get_category_display }}</span><span>Organizer: {{ fund.admin.public_name|default:fund.admin.username }}</span></p>
+      {% if fund.purpose %}<p class="fund-purpose">{{ fund.purpose }}</p>{% endif %}
+    </div>
+  </header>
+
+  <div class="fund-overview">
+    <section class="card balance-card" aria-labelledby="balance-heading">
+      <div class="balance-topline">
+        <p class="eyebrow">Available balance</p>
+        {% if deadline_closed %}<span class="status-pill status-muted">Contributions closed</span>{% endif %}
+      </div>
+      <h2 id="balance-heading" class="balance-amount">₦{{ fund.balance_kobo|naira }}</h2>
+      <div class="balance-details">
+        <span>Target <strong>₦{{ fund.target_kobo|naira }}</strong></span>
+        {% if fund.deadline %}<span>{% if deadline_closed %}Closed{% else %}Closes{% endif %} {{ fund.deadline|date:"D d M Y, g:i A" }}</span>{% endif %}
+      </div>
+      <div class="fund-progress">
+        <div class="progress-caption"><span>Fund progress</span><span>₦{{ fund.balance_kobo|naira }} of ₦{{ fund.target_kobo|naira }}</span></div>
+        <progress max="{{ fund.target_kobo }}" value="{{ fund.balance_kobo }}" aria-label="Fund progress"></progress>
+      </div>
+    </section>
+
+    <section class="card collection-card{% if deadline_closed or remaining_kobo <= 0 or fund.is_deactivated %} collection-closed{% endif %}" aria-labelledby="collection-heading">
+      <p class="eyebrow">Collection</p>
+      <h2 id="collection-heading">Roommates, one shared goal</h2>
+      {% if remaining_kobo > 0 and not deadline_closed %}
+        <p class="remaining-amount">₦{{ remaining_kobo|naira }} <span>left to reach the target</span></p>
+      {% elif deadline_closed %}
+        <p>Contributions are closed because the deadline has passed.</p>
+      {% else %}
+        <p>Contributions are closed right now.</p>
+      {% endif %}
+
+      {% if member %}
+        {% if fund.is_deactivated %}
+          <p class="form-help">This fund was deactivated after a successful withdrawal. Contributions, invites, and new withdrawal requests are closed.</p>
+        {% elif deadline_closed %}
+          <p class="form-help">This fund is no longer accepting contributions.</p>
+        {% elif remaining_kobo <= 0 %}
+          <p class="form-help">There is no amount left to contribute toward the target.</p>
+        {% else %}
+          <form class="payment-form" method="post" action="{% url 'payment_initiate' fund.id %}">
+            {% csrf_token %}
+            <label for="payment-amount">Amount to contribute (₦)</label>
+            <input id="payment-amount" name="amount_naira" type="number" min="{{ minimum_contribution_naira }}" max="{{ remaining_naira }}" step="0.01" value="{{ payment_amount }}" required>
+            <button class="pay-button" type="submit">Pay your share</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <form method="post" action="{% url 'fund_join' fund.invite_code %}">
+          {% csrf_token %}
+          <button type="submit">Join this fund</button>
+        </form>
+      {% endif %}
+    </section>
+  </div>
+
+  {% if member and not fund.is_deactivated %}
+    <section class="card invite-card" aria-labelledby="invite-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Bring your roommates in</p>
+          <h2 id="invite-heading">Invite link</h2>
+        </div>
+        {% if is_admin %}<span class="status-pill {% if fund.invite_enabled %}status-open{% else %}status-muted{% endif %}">{% if fund.invite_enabled %}Enabled{% else %}Disabled{% endif %}</span>{% endif %}
+      </div>
+      <p>Share this link with people who should join this purse.</p>
+      <label class="field-label" for="invite-link">Fund invite link</label>
+      <div class="copy-row">
+        <input id="invite-link" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'fund_join' fund.invite_code %}">
+        <button class="button-gold" type="button" data-copy-target="invite-link" data-copy-status="copy-link-status">Copy link</button>
+      </div>
+      <span id="copy-link-status" class="copy-status" aria-live="polite"></span>
+
+      {% if is_admin %}
+        <div class="invite-admin">
+          <p>Roommate limit: <strong>{{ fund.member_cap }}</strong> (organizer not counted){% if roster_locked %} · Roster locked after a roommate pays.{% endif %}</p>
+          <form class="invite-actions" method="post" action="{% url 'invite_control' fund.pk %}">
+            {% csrf_token %}
+            {% if fund.invite_enabled %}<button class="button-secondary" name="action" value="disable">Disable invite</button>{% else %}<button class="button-secondary" name="action" value="enable">Enable invite</button>{% endif %}
+            <button class="button-secondary" name="action" value="regenerate">Regenerate link</button>
+          </form>
+        </div>
+      {% endif %}
+    </section>
+  {% endif %}
+
+  <div class="fund-content-grid">
+    <section class="card members-card" aria-labelledby="members-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">The room</p>
+          <h2 id="members-heading">Roommates</h2>
+        </div>
+        <span class="member-count">{{ memberships|length }} member{{ memberships|length|pluralize }}</span>
+      </div>
+      <p class="form-help">Equal shares use whole kobo. Any leftover kobo is assigned in join order, then membership ID order.</p>
+      <div class="member-list">
+        {% for membership in memberships %}
+          <article class="member-row">
+            <div class="member-main">
+              <div class="member-avatar" aria-hidden="true">{{ membership.user.public_name|default:membership.user.username|first|upper }}</div>
+              <div class="member-details">
+                <h3>{{ membership.user.public_name|default:membership.user.username }}</h3>
+                <p>Share <strong>₦{{ membership.share_kobo|naira }}</strong> · Paid <strong>₦{{ membership.paid_total_kobo|naira }}</strong></p>
+              </div>
+            </div>
+            {% if membership.paid_total_kobo >= membership.share_kobo and membership.share_kobo > 0 %}
+              <span class="status-pill status-paid">Paid</span>
+            {% else %}
+              <span class="status-pill status-not-paid">Not paid yet</span>
+            {% endif %}
+            {% if is_admin and not roster_locked and not fund.is_deactivated %}
+              <div class="member-edit">
+                <form method="post" action="{% url 'membership_share' fund.pk membership.pk %}">
+                  {% csrf_token %}
+                  <label for="share-{{ membership.pk }}">Custom share (₦)</label>
+                  <input id="share-{{ membership.pk }}" type="number" name="share_naira" min="0.01" max="1000000" step="0.01">
+                  <button class="button-secondary" type="submit">Set custom share</button>
+                </form>
+                <form method="post" action="{% url 'membership_share' fund.pk membership.pk %}">
+                  {% csrf_token %}
+                  <input type="hidden" name="equal" value="1">
+                  <button class="button-secondary" type="submit">Use equal split</button>
+                </form>
+              </div>
+            {% elif is_admin and membership.share_is_custom %}
+              <p class="form-help member-custom-note">Custom share</p>
+            {% endif %}
+          </article>
+        {% empty %}
+          <p>No members yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card spending-card" aria-labelledby="spending-heading">
+      <p class="eyebrow">Shared decisions</p>
+      <h2 id="spending-heading">Spending</h2>
+      {% if is_admin %}
+        {% if fund.is_deactivated %}
+          <p>New withdrawal requests are closed because this fund has been deactivated.</p>
+        {% elif spending_blocked %}
+          <div class="blocked-note" role="status">
+            <strong>Spending is blocked.</strong>
+            <p>Other members need to pay their full share before a spending request can be opened.</p>
+          </div>
+        {% else %}
+          <p>A spending request can be opened once the purchase details are ready.</p>
+          <a class="button" href="{% url 'request_create' fund.id %}">Request spending</a>
+        {% endif %}
+      {% else %}
+        <p>Every eligible member gets a say in a spending request.</p>
+      {% endif %}
+
+      {% if pending_requests %}
+        <div class="request-list">
+          <h3>Open requests</h3>
+          {% for request_item in pending_requests %}
+            <article class="request-row">
+              <div>
+                <h3><a href="{% url 'request_detail' request_item.pk %}">{{ request_item.purpose }}</a></h3>
+                <p>₦{{ request_item.amount_kobo|naira }} · Requested by {{ request_item.requester.public_name|default:request_item.requester.username }}</p>
+              </div>
+              <a class="text-link" href="{% url 'request_detail' request_item.pk %}">Review{% if request.user.pk != request_item.requester_id and request_item.status == "pending_approval" %} and vote{% endif %}</a>
+            </article>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </section>
+  </div>
+
+  {% if withdrawal_requests %}
+    <section class="card history-card" aria-labelledby="history-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Past decisions</p>
+          <h2 id="history-heading">Withdrawal history</h2>
+        </div>
+      </div>
+      <div class="history-list">
+        {% for request_item in withdrawal_requests %}
+          <article class="history-row">
+            <div>
+              <h3><a href="{% url 'request_detail' request_item.pk %}">{{ request_item.purpose }}</a></h3>
+              <p>Requested by {{ request_item.requester.public_name|default:request_item.requester.username }} · {{ request_item.created_at|date:"D d M Y, g:i A" }}</p>
+              {% if request_item.status == "paid" and request_item.payout.simulated %}<p class="simulated-note">SIMULATED payout: no bank transfer was sent.</p>{% endif %}
+            </div>
+            <div class="history-amount">
+              <strong>₦{{ request_item.amount_kobo|naira }}</strong>
+              <span class="status-pill status-muted">{{ request_item.get_status_display }}</span>
+            </div>
+            {% if request_item.status == "pending_approval" %}<a class="text-link" href="{% url 'request_detail' request_item.pk %}">Review request</a>{% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+
+  <div class="fund-content-grid activity-grid">
+    <section class="card" aria-labelledby="contributions-heading">
+      <p class="eyebrow">Money in</p>
+      <h2 id="contributions-heading">Recent contributions</h2>
+      <div class="activity-list">
+        {% for payment in payments %}
+          <article class="activity-row">
+            <span class="activity-icon" aria-hidden="true">+</span>
+            <div><strong>{{ payment.user.public_name|default:payment.user.username }}</strong><span>{{ payment.created_at|date:"D d M Y, g:i A" }}</span></div>
+            <strong class="activity-amount">₦{{ payment.amount_kobo|naira }}</strong>
+          </article>
+        {% empty %}
+          <p>No contributions yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card ledger-card" aria-labelledby="activity-heading">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Account record</p>
+          <h2 id="activity-heading">Activity</h2>
+        </div>
+        {% if ledger_valid %}<span class="status-pill status-verified">Verified</span>{% else %}<span class="status-pill status-rejected">Tampered</span>{% endif %}
+      </div>
+      {% if not ledger_valid %}<p class="message-banner error" role="alert">Ledger check needs attention at event {{ ledger_bad_sequence }}.</p>{% endif %}
+      <div class="ledger-list">
+        {% for entry in fund.ledger_entries.all %}
+          <article class="ledger-row">
+            <span class="ledger-dot" aria-hidden="true"></span>
+            <div><strong>{{ entry.event_type|cut:"_"|title }}</strong><span>{{ entry.created_at|date:"D d M Y, g:i A" }}</span></div>
+            <span class="ledger-sequence">#{{ entry.sequence }}</span>
+          </article>
+        {% empty %}
+          <p>No activity yet.</p>
+        {% endfor %}
+      </div>
+      <div class="ledger-links">
+        <a href="{% url 'ledger_status' fund.id %}">Verify ledger integrity</a>
+        <a href="{% url 'fund_statement' fund.id %}">Download statement</a>
+      </div>
+    </section>
+  </div>
+  </div>
+{% endblock %}

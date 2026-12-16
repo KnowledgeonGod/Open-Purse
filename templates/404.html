@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page not found · Open Purse{% endblock %}
+{% block content %}
+<section class="content-page" aria-labelledby="not-found-title">
+  <article class="content-card error-page-card">
+    <p class="eyebrow">That link didn’t lead to a page</p>
+    <h1 id="not-found-title">We couldn’t find that page</h1>
+    <p>Check the address, or head back to your funds.</p>
+    <a class="button" href="{% url 'fund_list' %}">Go to your funds</a>
+  </article>
+</section>
+{% endblock %}

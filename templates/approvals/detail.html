@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Spending request · {{ item.fund.name }}{% endblock %}
+{% block content %}
+<section class="request-page" aria-labelledby="request-title">
+  <header class="page-heading">
+    <p class="eyebrow">{{ item.fund.name }} · Shared decision</p>
+    <h1 id="request-title">Spending request</h1>
+    <span class="status-pill {% if item.status == 'pending_approval' %}status-waiting{% elif item.status == 'approved' %}status-approved{% elif item.status == 'rejected' %}status-rejected{% elif item.status == 'paid' %}status-paid{% else %}status-muted{% endif %}">{{ item.get_status_display }}</span>
+  </header>
+
+  <div class="request-detail-grid">
+    <section class="card request-summary-card" aria-labelledby="request-summary-heading">
+      <p class="eyebrow">Requested amount</p>
+      <h2 class="request-amount">₦{{ item.amount_kobo|naira }}</h2>
+      <h3 id="request-summary-heading">Reason</h3>
+      <p class="request-reason">{{ item.purpose }}</p>
+      {% if can_edit %}<a class="button button-secondary" href="{% url 'request_edit' item.pk %}">Edit request</a>{% endif %}
+    </section>
+
+    <section class="card destination-card" aria-labelledby="destination-heading">
+      <p class="eyebrow">Payment destination</p>
+      <h2 id="destination-heading">Recipient details</h2>
+      <dl class="detail-list">
+        <div><dt>Bank</dt><dd>{{ item.destination_bank_name|default:"Not provided" }}</dd></div>
+        <div><dt>Verified account name</dt><dd>{{ item.destination_account_name|default:"Not provided" }}</dd></div>
+        <div><dt>Account number</dt><dd>{{ item.masked_destination_account_number }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="card document-card" aria-labelledby="document-heading">
+      <p class="eyebrow">Documents</p>
+      <h2 id="document-heading">Supporting files</h2>
+      <p>{% if item.attachment %}A supporting document is attached to this request.{% else %}No supporting document is attached.{% endif %}</p>
+      <p>{% if item.receipt %}A receipt has been uploaded.{% else %}No receipt has been uploaded yet.{% endif %}</p>
+    </section>
+
+    <section class="card voter-card" aria-labelledby="voters-heading">
+      <div class="section-heading">
+        <div><p class="eyebrow">Member decisions</p><h2 id="voters-heading">Votes</h2></div>
+        <span class="member-count">{{ votes|length }} of {{ eligible_count }} votes</span>
+      </div>
+      {% if eligible_count < 1 %}<div class="blocked-note" role="status"><strong>Spending is blocked.</strong><p>No other members have paid their full share yet.</p></div>{% endif %}
+
+      <div class="vote-list">
+        {% for vote in votes %}
+          <article class="vote-row">
+            <span class="vote-person">{{ vote.approver.public_name|default:vote.approver.username }}</span>
+            {% if vote.approved %}<span class="status-pill status-approved">Approved</span>{% else %}<span class="status-pill status-rejected">Rejected</span>{% endif %}
+          </article>
+        {% endfor %}
+        {% for membership in pending_voters %}
+          <article class="vote-row"><span class="vote-person">{{ membership.user.public_name|default:membership.user.username }}</span><span class="status-pill status-waiting">Waiting</span></article>
+        {% empty %}
+          {% if not votes %}<p>No eligible votes have been cast yet.</p>{% endif %}
+        {% endfor %}
+      </div>
+
+      {% if item.status == "pending_approval" %}
+        {% if can_approve %}
+          <form class="vote-actions" method="post" action="{% url 'approve_request' item.pk %}">
+            {% csrf_token %}
+            <button class="vote-approve" name="vote" value="approve" type="submit">Approve request</button>
+            <button class="vote-reject" name="vote" value="reject" type="submit">Reject request</button>
+          </form>
+        {% elif is_requester %}<p class="form-help">You made this request, so you can’t vote on it.</p>
+        {% elif has_voted %}<p class="form-help">Your vote has been recorded.</p>
+        {% else %}<p class="form-help">You can vote once you have paid your full share.</p>{% endif %}
+      {% endif %}
+    </section>
+  </div>
+
+  {% if payout %}
+    <section class="card payout-card" aria-label="Payout status">
+      {% if payout.simulated %}<p role="status">SIMULATED payout recorded. No bank transfer was sent.</p>{% elif payout.status == "failed" %}<p role="alert">Payout failed. Check the ledger activity.</p>{% else %}<p>Payout status: {{ payout.get_status_display }}.</p>{% endif %}
+    </section>
+  {% endif %}
+  {% if item.status == "approved" %}
+    <form class="payout-action" method="post" action="{% url 'payout_request' item.pk %}">{% csrf_token %}<button class="form-submit">Pay out{% if novac_test_mode %} (simulated){% endif %}</button></form>
+  {% endif %}
+</section>
+{% endblock %}

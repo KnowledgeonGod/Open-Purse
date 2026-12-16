@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Your funds · Open Purse{% endblock %}
+{% block content %}
+<div class="fund-list-page home-dashboard">
+  <header class="home-hero">
+    <div class="home-hero-inner">
+      <p class="home-hero-kicker">Open Purse dashboard</p>
+      <h1>Hi, {{ user.first_name|default:user.username }}</h1>
+      <p class="home-hero-subtitle">Here’s how your shared funds are doing.</p>
+
+      <section class="home-stat-grid" aria-label="Your purse summary">
+        <article class="home-stat-tile">
+          <span>Funds</span>
+          <strong>{{ fund_count }}</strong>
+        </article>
+        <article class="home-stat-tile">
+          <span>Requests waiting for your vote</span>
+          <strong>{{ waiting_for_my_vote_count }}</strong>
+        </article>
+        <article class="home-stat-tile home-stat-balance">
+          <span>Total available</span>
+          <strong>₦{{ total_available_kobo|naira }}</strong>
+        </article>
+      </section>
+
+      <section class="needs-attention" aria-labelledby="attention-heading">
+        <div class="home-section-heading">
+          <div>
+            <p class="home-hero-kicker">A quick check-in</p>
+            <h2 id="attention-heading">Needs your attention</h2>
+          </div>
+          {% if requests_waiting_for_my_vote %}<span class="attention-count">{{ waiting_for_my_vote_count }} waiting</span>{% endif %}
+        </div>
+        {% if requests_waiting_for_my_vote %}
+          <div class="attention-list">
+            {% for request_item in requests_waiting_for_my_vote %}
+              <article class="attention-card">
+                <div class="attention-request-info">
+                  <span class="attention-status">Waiting for your vote</span>
+                  <h3>{{ request_item.fund.name }}</h3>
+                  <p>₦{{ request_item.amount_kobo|naira }} · {{ request_item.purpose }}</p>
+                </div>
+                <a class="attention-review" href="{% url 'request_detail' request_item.pk %}">Review</a>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="all-caught-up">
+            <span class="caught-up-check" aria-hidden="true">✓</span>
+            <div><strong>You’re all caught up</strong><span>There are no spending requests waiting for your vote.</span></div>
+          </div>
+        {% endif %}
+      </section>
+
+      <div class="home-funds-heading">
+        <div>
+          <p class="fund-list-kicker">Your shared purses</p>
+          <h2 id="home-funds-heading">Your funds</h2>
+        </div>
+        {% if funds %}<a class="fund-list-create" href="{% url 'fund_create' %}">Create a fund</a>{% endif %}
+      </div>
+    </div>
+  </header>
+
+  <section class="home-funds-section" aria-labelledby="home-funds-heading">
+    <div class="fund-list">
+      {% for fund in funds %}
+        <article class="fund-list-card">
+          <div class="fund-list-card-heading">
+            <h3>{{ fund.name }}</h3>
+            <span class="fund-category-chip">{{ fund.get_category_display }}</span>
+          </div>
+
+          {% if fund.is_deactivated %}
+            <p class="fund-list-closed">Closed after a successful withdrawal</p>
+          {% endif %}
+
+          <div class="fund-list-balance">
+            <strong>₦{{ fund.balance_kobo|naira }}</strong>
+            <span>of ₦{{ fund.target_kobo|naira }} target</span>
+          </div>
+
+          <progress class="fund-list-progress" max="{{ fund.target_kobo }}" value="{{ fund.balance_kobo }}" aria-label="{{ fund.name }} fund progress"></progress>
+
+          <p class="fund-list-members">{{ fund.paid_member_count }} of {{ fund.member_count }} members paid</p>
+
+          <div class="fund-list-status-row">
+            <span class="fund-list-status-label">Spending request</span>
+            {% for item in fund.withdrawal_history %}
+              {% if forloop.first %}
+                {% if item.status == "pending_approval" %}
+                  <span class="fund-status-chip fund-status-waiting">Waiting for approval</span>
+                {% elif item.status == "approved" %}
+                  <span class="fund-status-chip fund-status-approved">Approved</span>
+                {% elif item.status == "rejected" %}
+                  <span class="fund-status-chip fund-status-rejected">Rejected</span>
+                {% else %}
+                  <span class="fund-status-chip fund-status-none">No open request</span>
+                {% endif %}
+              {% endif %}
+            {% empty %}
+              <span class="fund-status-chip fund-status-none">No open request</span>
+            {% endfor %}
+          </div>
+
+          <a class="fund-list-open" href="{{ fund.get_absolute_url }}">Open fund</a>
+        </article>
+      {% empty %}
+        <div class="fund-list-empty">
+          <span class="fund-list-empty-mark" aria-hidden="true">+</span>
+          <h3>Your shared purse starts here</h3>
+          <p>Create a fund for your room or block and invite your roommates to join.</p>
+          <a class="fund-list-open" href="{% url 'fund_create' %}">Create a fund</a>
+        </div>
+      {% endfor %}
+    </div>
+
+    {% if funds.has_previous or funds.has_next %}
+      <nav class="fund-list-pagination" aria-label="Fund list pages">
+        {% if funds.has_previous %}<a href="?page={{ funds.previous_page_number }}">Previous</a>{% endif %}
+        {% if funds.has_next %}<a href="?page={{ funds.next_page_number }}">Next</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,1 @@
+PAYMENT_AMOUNT_AFTER_FAILURE = "payment_amount_after_failure"

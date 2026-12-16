@@ -1,0 +1,17 @@
+{% autoescape off %}{{ heading|default:fund_name }}
+
+{{ action_text }}
+
+Fund: {{ fund_name }}
+{% if amount %}Amount: {{ amount }}
+{% endif %}{% if reason %}Reason: {{ reason }}
+{% endif %}{% if destination %}Destination: {{ destination }}
+{% endif %}{% if voter_name %}Vote: {{ voter_name }} {{ vote_word }}. {{ votes_remaining }} vote{{ votes_remaining|pluralize }} still needed.
+{% endif %}{% if payment_member %}Payment received from: {{ payment_member }}
+{% endif %}{% if simulated %}PAYOUT STATUS: SIMULATED
+{% endif %}{% if next_step %}What happens next: {{ next_step }}
+{% endif %}
+{{ button_label }}: {{ request_url }}
+
+You're getting this because you're a member of {{ fund_name }}.
+{% endautoescape %}

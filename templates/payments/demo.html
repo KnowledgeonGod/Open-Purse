@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Offline payment demo · Open Purse{% endblock %}
+{% block content %}
+<section class="content-page" aria-labelledby="demo-title">
+  <article class="content-card payment-demo-card">
+    <p class="eyebrow">Test payment</p>
+    <h1 id="demo-title">Offline payment demo</h1>
+    <p>This payment is simulated. No money will move.</p>
+    <p class="demo-amount">₦{{ payment.amount_kobo|naira }}</p>
+    <form method="post" action="{% url 'demo_confirm' payment.reference %}" data-checking-submit>
+      {% csrf_token %}
+      <button class="form-submit" type="submit">Continue to payment verification</button>
+    </form>
+  </article>
+</section>
+{% endblock %}

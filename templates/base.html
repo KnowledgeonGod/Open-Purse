@@ -1,0 +1,115 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Open Purse{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+
+  <header class="site-header">
+    <div class="site-shell header-inner">
+      <div class="brand-group">
+        <a class="brand" href="{% url 'fund_list' %}" aria-label="Open Purse home">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span>Open <strong>Purse</strong></span>
+        </a>
+        {% if novac_test_mode %}
+          <span class="test-mode-chip" role="status">
+            {% if payment_provider == "novac" %}Novac test mode: test payments, simulated payouts{% else %}TEST MODE: payments and payouts are simulated for local development.{% endif %}
+          </span>
+        {% endif %}
+      </div>
+
+      <nav class="desktop-nav" aria-label="Main navigation">
+        <a class="nav-item {% if request.resolver_match.url_name == 'fund_list' %}is-current{% endif %}" href="{% url 'fund_list' %}" {% if request.resolver_match.url_name == 'fund_list' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5 9v11h14V9M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Funds</span>
+        </a>
+        <a class="nav-item nav-create {% if request.resolver_match.url_name == 'fund_create' %}is-current{% endif %}" href="{% url 'fund_create' %}" {% if request.resolver_match.url_name == 'fund_create' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>Create</span>
+        </a>
+        <a class="nav-item {% if request.resolver_match.url_name == 'login' or request.resolver_match.url_name == 'signup' %}is-current{% endif %}" href="#account-actions" {% if request.resolver_match.url_name == 'login' or request.resolver_match.url_name == 'signup' %}aria-current="page"{% endif %}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Account</span>
+        </a>
+      </nav>
+
+      <div class="account-tools" id="account-actions">
+        {% if user.is_authenticated %}
+          <div class="desktop-account">
+            <span class="account-name">{{ user.username }}</span>
+            <form method="post" action="{% url 'logout' %}" class="inline-form">
+              {% csrf_token %}
+              <button class="desktop-logout" type="submit">Log out</button>
+            </form>
+          </div>
+        {% else %}
+          <div class="desktop-account">
+            <a class="desktop-logout" href="{% url 'login' %}">Log in</a>
+            <a class="desktop-signup" href="{% url 'signup' %}">Sign up</a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="site-shell page-shell">
+    {% if not show_messages_in_payment_form %}
+      {% for message in messages %}
+        <div class="message-banner {{ message.tags }}" role="alert">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-shell footer-inner">
+      <span class="footer-brand">Open Purse</span>
+      <span>Shared funds, clear decisions.</span>
+    </div>
+  </footer>
+
+  <nav class="mobile-tabbar" aria-label="Main navigation">
+    <a class="mobile-tab-item {% if request.resolver_match.url_name == 'fund_list' %}is-current{% endif %}" href="{% url 'fund_list' %}" {% if request.resolver_match.url_name == 'fund_list' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5M5 9v11h14V9M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Funds</span>
+    </a>
+    <a class="mobile-tab-item mobile-tab-create {% if request.resolver_match.url_name == 'fund_create' %}is-current{% endif %}" href="{% url 'fund_create' %}" {% if request.resolver_match.url_name == 'fund_create' %}aria-current="page"{% endif %}>
+      <span class="mobile-create-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+      <span>Create</span>
+    </a>
+    {% if user.is_authenticated %}
+      <details class="mobile-account-menu">
+        <summary class="mobile-tab-item {% if request.resolver_match.url_name == 'login' or request.resolver_match.url_name == 'signup' %}is-current{% endif %}">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Account</span>
+        </summary>
+        <div class="account-popover">
+          <span class="account-popover-name">{{ user.username }}</span>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit">Log out</button>
+          </form>
+        </div>
+      </details>
+    {% else %}
+      <details class="mobile-account-menu">
+        <summary class="mobile-tab-item">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Account</span>
+        </summary>
+        <div class="account-popover">
+          <a href="{% url 'login' %}">Log in</a>
+          <a href="{% url 'signup' %}">Sign up</a>
+        </div>
+      </details>
+    {% endif %}
+  </nav>
+</body>
+</html>
