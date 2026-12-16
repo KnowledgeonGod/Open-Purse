@@ -1,6 +1,6 @@
-# Novac test integration notes
+# Novac integration notes
 
-The local integration uses Novac's hosted checkout and server-side verification.
+The app uses Novac's hosted checkout and server-side verification in test mode locally and in the Render deployment.
 
 - API base URL: `https://api.novacpayment.com`.
 - Checkout initialization: `POST /api/v1/initiate`; hosted URL comes from `data.paymentRedirectUrl`.
@@ -13,4 +13,6 @@ The local integration uses Novac's hosted checkout and server-side verification.
 - Novac documents payout/transfer APIs, but test-mode payout execution is not confirmed. Payouts stay simulated and are labelled as such.
 - The sandbox verification call reported `successful` before a test card was entered. This surprising result requires a completed browser test to confirm the sandbox's behavior. Application credit still occurs only after the server-side verification endpoint returns a matching success response.
 
-These notes cover local test mode only. `PAYMENT_PROVIDER` selects either the fake provider or Novac; the fake provider remains available for offline development and tests. Do not use this integration for live payments or deploy it until production behavior and webhook IP forwarding are separately verified.
+The provider code supports Novac's test and live credentials, but production settings deliberately require `NOVAC_ENV=test` and the Novac test public key so the deployed site cannot charge real money. Novac documents the same API base URL for both modes and separate credentials for each. Set `PAYMENT_PROVIDER=novac`, `NOVAC_ENV=test`, the test public key in `NOVAC_PUBLIC_KEY`, and the HTTPS `SITE_BASE_URL` in Render. The test mode uses simulated transactions.
+
+Live payments are blocked by the production settings. Novac payouts remain simulated. Webhook IP forwarding should also be checked against the Render service before relying on webhooks; browser callback verification remains server-side.

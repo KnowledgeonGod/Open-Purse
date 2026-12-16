@@ -103,11 +103,11 @@ def _request(method: str, path: str, *, key: str, sensitive: bool = False, **kwa
 
 
 class NovacProvider:
-    """Novac hosted checkout, using test credentials only in this local integration."""
+    """Novac hosted checkout for explicitly selected test or live credentials."""
 
     def __init__(self):
-        if not settings.DEBUG or settings.NOVAC_ENV != "test":
-            raise RuntimeError("Novac integration is restricted to local test mode.")
+        if settings.NOVAC_ENV not in {"test", "live"}:
+            raise RuntimeError("NOVAC_ENV must be either 'test' or 'live'.")
 
     def create_payment(self, *, reference: str, amount_kobo: int, email: str, first_name: str = "", last_name: str = "", currency: str = "NGN", callback_url: str | None = None) -> PaymentResult:
         if currency != "NGN":

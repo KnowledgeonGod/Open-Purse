@@ -40,6 +40,8 @@ services:
         sync: false
       - key: NOVAC_WEBHOOK_SECRET
         sync: false
+      - key: SITE_BASE_URL
+        value: https://open-purse.onrender.com
 databases:
   - name: open-purse-db
     plan: basic-256mb

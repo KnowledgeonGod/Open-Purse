@@ -8,6 +8,16 @@ if not SECRET_KEY:
     raise RuntimeError("DJANGO_SECRET_KEY must be configured")
 if not ALLOWED_HOSTS:
     raise RuntimeError("ALLOWED_HOSTS must be configured")
+if PAYMENT_PROVIDER != "novac":
+    raise ImproperlyConfigured("Production requires PAYMENT_PROVIDER=novac.")
+if NOVAC_ENV != "test":
+    raise ImproperlyConfigured("This deployment is locked to NOVAC_ENV=test to prevent real payments.")
+if not NOVAC_PUBLIC_KEY:
+    raise ImproperlyConfigured("NOVAC_PUBLIC_KEY must be configured with the Novac test public key.")
+if not NOVAC_PUBLIC_KEY.startswith("nc_test"):
+    raise ImproperlyConfigured("Production is locked to a Novac test public key; live keys are not accepted.")
+if not SITE_BASE_URL.startswith("https://"):
+    raise ImproperlyConfigured("SITE_BASE_URL must be the public HTTPS site URL in production.")
 SECURE_SSL_REDIRECT = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True

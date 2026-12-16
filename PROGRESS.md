@@ -24,4 +24,4 @@
 
 ## Provider boundaries
 
-Novac initializes and verifies local test-mode contributions; the browser never marks payments successful. Payouts remain simulated and must be labeled as such. Never use or expose live keys during local development.
+Novac hosted checkout and server-side verification run in test mode locally and in the production deployment. Production settings require test mode to keep member payments simulated. The browser never marks payments successful. Payouts remain simulated and must be labeled as such. Never use or expose live keys during local development.

@@ -182,6 +182,37 @@ def test_successful_pay_now_redirects_to_novac_checkout(settings, requests_mock,
 
 
 @pytest.mark.django_db
+def test_novac_test_checkout_and_verification_are_available_with_debug_off(settings, requests_mock, client):
+    novac_mode(settings)
+    settings.DEBUG = False
+    settings.NOVAC_PUBLIC_KEY = "test-public-key-for-test"
+    user = User.objects.create_user(username="test-mode-payer", first_name="Test", last_name="Payer", email="test-mode@example.test")
+    fund = Fund.objects.create(name="Test mode", purpose="P", target_kobo=100000, admin=user)
+    Membership.objects.create(fund=fund, user=user)
+    checkout_url = "https://checkout.novacpayment.com/pay/test-mode"
+    requests_mock.post(
+        API + "/api/v1/initiate",
+        text=lambda request, context: json.dumps({"status": True, "data": {"transactionReference": request.json()["transactionReference"], "paymentRedirectUrl": checkout_url}}),
+    )
+    client.force_login(user)
+    response = client.post(f"/payments/initiate/{fund.pk}/", {"amount_naira": "100"})
+    assert response.status_code == 302
+    assert response["Location"] == checkout_url
+    assert requests_mock.last_request.headers["Authorization"] == "Bearer test-public-key-for-test"
+    payment = Payment.objects.get(fund=fund)
+    assert payment.status == Payment.Status.PENDING
+
+    requests_mock.get(API + f"/api/v1/checkout/{payment.reference}/verify", json={
+        "status": True,
+        "data": {"transactionReference": payment.reference, "amount": 100, "currency": "NGN", "status": "successful", "domain": "test"},
+    })
+    confirmed = verify_and_confirm_payment(reference=payment.reference, event_recorder=get_event_recorder())
+    assert confirmed.status == Payment.Status.SUCCESS
+    fund.refresh_from_db()
+    assert fund.balance_kobo == 10000
+
+
+@pytest.mark.django_db
 def test_invalid_payment_amount_message_is_banner_and_amount_is_retained(settings, client):
     novac_mode(settings)
     user = User.objects.create_user(username="invalid-payer", first_name="First", last_name="Last", email="invalid@example.test")
