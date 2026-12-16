@@ -119,8 +119,6 @@ def execute_payout(*, request_id: int, event_recorder: EventRecorder, account: d
     from apps.payments.providers.factory import get_provider
     reference = secrets.token_urlsafe(24)
     simulated = settings.PAYMENT_PROVIDER == "fake" or (settings.PAYMENT_PROVIDER == "novac" and settings.NOVAC_ENV == "test")
-    if simulated and not settings.DEBUG:
-        raise ValueError("Simulated payouts are available only in local development.")
     if settings.PAYMENT_PROVIDER == "novac" and settings.NOVAC_ENV != "test":
         raise ValueError("Novac payouts are disabled until test-mode support is confirmed.")
     if simulated:
