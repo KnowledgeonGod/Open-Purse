@@ -1,5 +1,10 @@
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
+
+from apps.approvals.models import SpendingRequest
 from apps.core.events import EventRecorder, record_fund_event
+from apps.ledger.models import LedgerEntry
+from apps.payments.models import Payment
 
 from .models import Fund, Membership
 
@@ -75,3 +80,35 @@ def set_member_share(*, fund_id: int, membership_id: int, actor, share_kobo: int
     record_fund_event(event_recorder, fund_id=fund.pk, event_type="member_share_changed", payload={"membership_id": membership.pk, "share_kobo": membership.share_kobo, "is_custom": membership.share_is_custom})
     membership.refresh_from_db()
     return membership
+
+
+def unused_fund_delete_blocker(fund: Fund) -> str:
+    """Explain why a fund with any real activity cannot be deleted."""
+    if fund.balance_kobo or fund.reversal_deficit_kobo:
+        return "This fund has a balance or contribution adjustment, so it cannot be deleted."
+    if Payment.objects.filter(fund=fund).exists():
+        return "A payment has been started for this fund, so it cannot be deleted."
+    if SpendingRequest.objects.filter(fund=fund).exists():
+        return "This fund has a spending request, so it cannot be deleted."
+    if fund.memberships.exclude(user_id=fund.admin_id).exists():
+        return "Someone has joined this fund, so it cannot be deleted."
+    entries = LedgerEntry.objects.filter(fund=fund)
+    if entries.count() > 1 or entries.exclude(sequence=1, event_type="fund_created").exists():
+        return "This fund has recorded activity, so it cannot be deleted."
+    return ""
+
+
+@transaction.atomic
+def delete_unused_fund(*, fund_id: int, actor) -> Fund:
+    fund = Fund.objects.select_for_update().get(pk=fund_id)
+    if fund.admin_id != actor.pk:
+        raise PermissionDenied("Only the fund organizer can delete it.")
+    blocker = unused_fund_delete_blocker(fund)
+    if blocker:
+        raise ValueError(blocker)
+
+    # The only permitted audit deletion is the initial creation row on a fund
+    # that has no payments, requests, other members, or balance.
+    LedgerEntry.objects.filter(fund=fund, sequence=1, event_type="fund_created").delete()
+    fund.delete()
+    return fund

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Delete {{ fund.name }} · Open Purse{% endblock %}
+{% block content %}
+<section class="form-page delete-fund-page" aria-labelledby="delete-fund-title">
+  <div class="form-intro">
+    <p class="form-eyebrow">Remove an unused purse</p>
+    <h1 id="delete-fund-title">Delete {{ fund.name }}?</h1>
+    <p>This action cannot be undone.</p>
+  </div>
+  <div class="form-card">
+    {% if delete_blocker %}
+      <div class="message-banner error" role="alert">{{ delete_blocker }}</div>
+      <a class="button-secondary" href="{{ fund.get_absolute_url }}">Back to fund</a>
+    {% else %}
+      <p>This fund has no payments, spending requests, joined roommates, or balance. Its initial creation record will be removed with it.</p>
+      <form method="post" class="delete-fund-actions">
+        {% csrf_token %}
+        <button class="danger-action" type="submit">Delete this fund</button>
+        <a class="button-secondary" href="{{ fund.get_absolute_url }}">Keep this fund</a>
+      </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

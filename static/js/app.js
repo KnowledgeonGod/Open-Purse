@@ -1,4 +1,16 @@
 document.addEventListener("click", async (event) => {
+  const passwordToggle = event.target.closest("[data-password-toggle]");
+  if (passwordToggle) {
+    const passwordInput = document.getElementById(passwordToggle.dataset.passwordToggle);
+    if (passwordInput) {
+      const isVisible = passwordInput.type === "text";
+      passwordInput.type = isVisible ? "password" : "text";
+      passwordToggle.textContent = isVisible ? "Show" : "Hide";
+      passwordToggle.setAttribute("aria-pressed", String(!isVisible));
+    }
+    return;
+  }
+
   const button = event.target.closest("[data-copy-target]");
   if (!button) return;
 

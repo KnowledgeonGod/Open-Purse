@@ -22,6 +22,9 @@
       {% if fund.purpose %}<p class="fund-purpose">{{ fund.purpose }}</p>{% endif %}
     </div>
   </header>
+  {% if is_admin %}
+    <div class="fund-delete-link-wrap"><a class="button-secondary" href="{% url 'fund_delete' fund.pk %}">Delete unused fund</a></div>
+  {% endif %}
 
   <div class="fund-overview">
     <section class="card balance-card" aria-labelledby="balance-heading">

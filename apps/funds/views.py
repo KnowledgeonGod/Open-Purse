@@ -22,7 +22,7 @@ from apps.payments.services import remaining_contribution_kobo
 from .forms import FundForm, MemberShareForm
 from .models import Fund, Membership
 from .selectors import eligible_paid_memberships, memberships_with_paid_totals
-from .services import create_fund, join_fund, set_member_share
+from .services import create_fund, delete_unused_fund, join_fund, set_member_share, unused_fund_delete_blocker
 
 
 @login_required
@@ -113,6 +113,22 @@ def fund_detail(request, pk):
     remaining_naira = kobo_to_naira(remaining_kobo)
     minimum_contribution_naira = min(kobo_to_naira(10000), remaining_naira)
     return render(request, "funds/detail.html", {"fund": fund, "member": member, "memberships": memberships, "payments": payments, "pending_requests": pending_requests, "withdrawal_requests": withdrawal_requests, "remaining_kobo": remaining_kobo, "remaining_naira": remaining_naira, "minimum_contribution_naira": minimum_contribution_naira, "deadline_closed": bool(fund.deadline and fund.deadline <= timezone.now()), "ledger_valid": ledger_valid, "ledger_bad_sequence": bad_sequence, "is_admin": request.user.pk == fund.admin_id, "has_reversed_payments": bool(fund.has_reversed_payments), "roster_locked": roster_locked, "eligible_voter_count": eligible_voter_count, "unpaid_member_count": unpaid_member_count, "spending_blocked": eligible_voter_count < 1, "payment_amount": payment_amount, "show_messages_in_payment_form": True})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def fund_delete(request, pk):
+    fund = get_object_or_404(Fund, pk=pk, admin=request.user)
+    blocker = unused_fund_delete_blocker(fund)
+    if request.method == "POST":
+        try:
+            delete_unused_fund(fund_id=fund.pk, actor=request.user)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return redirect("fund_detail", pk=pk)
+        messages.success(request, "The unused fund was deleted.")
+        return redirect("fund_list")
+    return render(request, "funds/delete_confirm.html", {"fund": fund, "delete_blocker": blocker})
 
 
 @login_required

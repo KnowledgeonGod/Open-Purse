@@ -20,7 +20,14 @@
     {% for field in form %}
       <div class="form-field">
         <label for="{{ field.id_for_label }}">{% if field.name == "username" %}Username{% elif field.name == "first_name" %}First name{% elif field.name == "last_name" %}Last name{% elif field.name == "email" %}Email address{% elif field.name == "password1" %}Password{% elif field.name == "password2" %}Confirm password{% else %}{{ field.label }}{% endif %}</label>
-        {{ field }}
+        {% if field.name == "password1" or field.name == "password2" %}
+          <div class="password-input-wrap">
+            {{ field }}
+            <button class="password-visibility-toggle" type="button" data-password-toggle="{{ field.id_for_label }}" aria-controls="{{ field.id_for_label }}" aria-pressed="false">Show</button>
+          </div>
+        {% else %}
+          {{ field }}
+        {% endif %}
         {% if field.help_text %}<p class="field-help">{{ field.help_text|striptags }}</p>{% endif %}
         {{ field.errors }}
       </div>
